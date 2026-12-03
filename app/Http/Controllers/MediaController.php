@@ -34,7 +34,13 @@ class MediaController extends Controller
 
     public function update(StoreMediaRequest $request, Media $media)
     {
-        $media->update($request->validated());
+        $data = $request->validated();
+
+        // Kosongkan kolom yang tidak dipakai oleh tipe media ini
+        $type = $data['type'] ?? $media->type;
+        $data[$type === 'Drama' ? 'duration' : 'episodes'] = null;
+
+        $media->update($data);
 
         return new MediaResource($media->load('users'));
     }
