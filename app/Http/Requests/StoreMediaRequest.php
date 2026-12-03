@@ -14,31 +14,35 @@ class StoreMediaRequest extends FormRequest
 
     public function rules(): array
     {
-        $required = $this->isMethod('PATCH') ? 'sometimes' : 'required';
-        $isCreate = ! $this->isMethod('PATCH');
+        $isPatch = $this->isMethod('PATCH');
+        $required = $isPatch ? ['sometimes', 'required'] : ['required'];
+        $media = $this->route('media');
+        $type = $this->input('type', $media?->type);
 
         return [
             'title' => [
-                $required,
+                ...$required,
                 'string',
                 'max:255',
                 Rule::unique('media', 'title')->ignore($this->route('media')),
             ],
-            'type' => [$required, Rule::in(['Drama', 'Film'])],
-            'genre' => [$required, 'string', 'max:100'],
-            'year' => [$required, 'integer', 'between:1900,2100'],
-            'rating' => [$required, 'numeric', 'between:0,10'],
+            'type' => [...$required, Rule::in(['Drama', 'Film'])],
+            'genre' => [...$required, 'string', 'max:100'],
+            'year' => [...$required, 'integer', 'between:1900,2100'],
+            'rating' => [...$required, 'numeric', 'between:0,10'],
             'episodes' => [
                 'nullable',
                 'integer',
                 'min:1',
-                Rule::requiredIf(fn () => $isCreate && $this->input('type') === 'Drama'),
+                Rule::requiredIf(fn () => $type === 'Drama'
+                    && (! $isPatch || $this->has('episodes') || ! $media?->episodes)),
             ],
             'duration' => [
                 'nullable',
                 'integer',
                 'min:1',
-                Rule::requiredIf(fn () => $isCreate && $this->input('type') === 'Film'),
+                Rule::requiredIf(fn () => $type === 'Film'
+                    && (! $isPatch || $this->has('duration') || ! $media?->duration)),
             ],
         ];
     }
